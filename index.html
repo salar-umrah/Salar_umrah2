@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مؤسسة سالار للسياحة والسفر — المساعد الذكي لعمرة شعبان</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: #eef2f1; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        .chat-container { width: 100%; max-width: 650px; background: #fff; border-radius: 16px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 88vh; }
+        .chat-header { background: linear-gradient(135deg, #0f4c3a, #07291f); color: #fff; padding: 16px; text-align: center; border-bottom: 3px solid #c59d5f; }
+        .chat-header h1 { margin: 0; font-size: 1.35rem; }
+        .chat-header span { font-size: 0.85rem; color: #e0d5c1; }
+        .chat-box { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #fafafa; }
+        .msg { padding: 12px 16px; border-radius: 14px; max-width: 88%; font-size: 0.94rem; line-height: 1.65; white-space: pre-line; }
+        .bot { background: #0f4c3a; color: #fff; align-self: flex-start; border-bottom-right-radius: 2px; }
+        .user { background: #e2e8f0; color: #111; align-self: flex-end; border-bottom-left-radius: 2px; }
+        .quick-btns { display: flex; gap: 6px; padding: 8px 12px; background: #f3f6f5; overflow-x: auto; border-top: 1px solid #e2e8f0; }
+        .quick-btns button { background: #fff; color: #0f4c3a; border: 1px solid #0f4c3a; padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; cursor: pointer; white-space: nowrap; font-weight: 600; transition: 0.2s; }
+        .quick-btns button:hover { background: #0f4c3a; color: #fff; }
+        .chat-input { display: flex; padding: 12px; background: #fff; border-top: 1px solid #ddd; gap: 8px; }
+        .chat-input input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 0.95rem; outline: none; }
+        .chat-input button { background: #c59d5f; color: #fff; border: none; padding: 0 22px; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+        .chat-input button:hover { background: #b0884a; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        <h1>🕋 مؤسسة سالار للسياحة والسفر</h1>
+        <span>المساعد الذكي لرحلة عمرة شعبان المباركة</span>
+    </div>
+    
+    <div class="chat-box" id="chatBox">
+        <div class="msg bot">أهلاً بك في مؤسسة سالار للسياحة والسفر 🕋. أنا مساعدك الشخصي لرحلة (عمرة شعبان).
+كيف يمكنني خدمتك اليوم؟ (المقاعد محدودة... يمكنك الاستفسار أو الحجز مباشرة)</div>
+    </div>
+
+    <div class="quick-btns">
+        <button onclick="quickAsk('ما هي تفاصيل رحلة عمرة شعبان؟')">📋 تفاصيل الرحلة</button>
+        <button onclick="quickAsk('ما هي أسعار الغرف؟')">💰 أسعار الغرف</button>
+        <button onclick="quickAsk('كم عدد ليالي الإقامة والمبيت؟')">🌙 مدة الإقامة</button>
+        <button onclick="quickAsk('ما هي الفنادق؟')">🏨 الفنادق</button>
+        <button onclick="quickAsk('من هو الشيخ المرافق؟')">🕌 الشيخ المرافق</button>
+        <button onclick="quickAsk('أريد حجز رحلة عمرة شعبان')">✅ احجز الآن</button>
+    </div>
+
+    <div class="chat-input">
+        <input type="text" id="userInput" placeholder="اكتب سؤالك هنا..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">إرسال</button>
+    </div>
+</div>
+<script>
+    const WA_BASE_URL = "https://wa.me";
+
+    const ROOM_TYPES = [
+        { id: 1, name: "غرفة رباعية", price: 475 },
+        { id: 2, name: "غرفة ثلاثية", price: 550 },
+        { id: 3, name: "غرفة ثنائية", price: 650 }
+    ];
+
+    const FULL_TRIP_DETAILS = `🕋 مؤسسة سالار للسياحة والسفر — تفاصيل رحلة عمرة شعبان 🕋
+
+📅 موعد الانطلاق: 13 / 1
+⏳ برنامج الرحلة:
+• 7 ليالٍ في مكة المكرمة.
+• 2 ليلتان في المدينة المنورة.
+
+🏨 الفنادق والإقامة:
+• مكة المكرمة: فندق شرفة الطلائع (4 نجوم ★★★★) — على بُعد 5 دقائق فقط من الحرم - شارع أجياد.
+• المدينة المنورة: فندق الأندلس الماسي — خطوات من المسجد النبوي الشريف.
+
+💰 الأسعار حسب نوع الغرفة:
+• غرفة رباعية: 475$
+• غرفة ثلاثية: 550$
+• غرفة ثنائية: 650$
+
+✨ مميزات الرحلة:
+• إرشاد ديني برفقة الشيخ محمد عادل ديركي، وأناشيد دينية على مسار الرحلة.
+• المقاعد محدودة... فبادروا بالحجز.
+
+📞 للاستفسار والحجز عبر واتساب اضغط على الرقم: 0959129178`;
+
+    let bookingState = {
+        active: false,
+        step: 0,
+        selectedRoom: null,
+        count: 1,
+        fullName: "",
+        phone: ""
+    };
+
+    function quickAsk(question) {
+        document.getElementById('userInput').value = question;
+        sendMessage();
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('userInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        addMessage(text, 'user');
+        input.value = '';
+
+        setTimeout(() => {
+            const reply = generateSmartReply(text);
+            addMessage(reply, 'bot');
+        }, 350);
+    }
+
+    function normalizeArabic(str) {
+        return str.toLowerCase()
+            .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .replace(/[\u064B-\u065F]/g, '');
+    }
+
+    function generateSmartReply(rawText) {
+        const text = normalizeArabic(rawText);
+
+        if (bookingState.active && (text.includes("الغاء") || text.includes("تراجع") || text.includes("ايقاف"))) {
+            bookingState = { active: false, step: 0, selectedRoom: null, count: 1, fullName: "", phone: "" };
+            return "تم إلغاء عملية الحجز الحالية. كيف يمكنني مساعدتك أيضاً؟";
+        }
+
+        if (bookingState.active) {
+            return handleBookingFlow(rawText.trim(), text);
+        }
+
+        if ((text.includes("حجز") || text.includes("احجز") || text.includes("تسجيل") || text.includes("سجلني")) && !text.includes("سعر") && !text.includes("اسعار") && !text.includes("بكم") && !text.includes("تكلفه") && !text.includes("موقع") && !text.includes("عنوان") && !text.includes("اين") && !text.includes("وين")) {
+            bookingState.active = true;
+            bookingState.step = 1;
+            return `يسعدنا تشريفك في رحلة (عمرة شعبان) مع مؤسسة سالار بتاريخ 13/1 🕋.\nلإتمام الحجز، يرجى اختيار نوع الغرفة من القائمة:\n
+1️⃣ غرفة رباعية (475$)
+2️⃣ غرفة ثلاثية (550$)
+3️⃣ غرفة ثنائية (650$)
+
+(اكتب الرقم 1 أو 2 أو 3، أو اكتب "إلغاء" للتراجع)`;
+        }
+
+        if (text.includes("موقع") || text.includes("عنوان") || text.includes("اين") || text.includes("وين") || text.includes("مكان") || text.includes("مكتب") || text.includes("سالار")) {
+            return "📞 للاستفسار والحجز في مؤسسة سالار للسياحة والسفر، اضغط على الرقم للتواصل عبر واتساب: 0959129178";
+        }
+
+        if (text.includes("اناشيد") || text.includes("انشاد") || text.includes("نشيد") || text.includes("منشد")) {
+            return "نعم، يوجد أناشيد دينية على مسار الرحلة.";
+        }
+
+        if (text.includes("شيخ") || text.includes("مرشد") || text.includes("ارشاد") || text.includes("ديركي")) {
+            return "الشيخ المرافق للرحلة هو الشيخ: محمد عادل ديركي.";
+        }
+
+        if (text.includes("هديه") || text.includes("هدايا") || text.includes("احرام") || text.includes("سجاده") || text.includes("مجاني")) {
+            return "عذراً، لا يوجد هدايا ضمن برنامج عمرة شعبان.";
+        }
+
+        if (text.includes("سعر") || text.includes("اسعار") || text.includes("غرف") || text.includes("غرفه") || text.includes("تكلفه") || text.includes("بكم") || text.includes("قديش") || text.includes("رباعيه") || text.includes("ثلاثيه") || text.includes("ثنائيه")) {
+            return `• الغرفة الرباعية: 475$
+• الغرفة الثلاثية: 550$
+• الغرفة الثنائية: 650$`;
+        }
+
+        if (text.includes("مبيت") || text.includes("اقامه") || text.includes("ليالي") || text.includes("ليله") || text.includes("ايام") || text.includes("كم يوم") || text.includes("مده")) {
+            return `• 7 ليالٍ في مكة المكرمة.
+• 2 ليلتان في المدينة المنورة.`;
+        }
+
+        if (text.includes("فندق") && text.includes("مكه")) {
+            return `• فندق مكة المكرمة: فندق شرفة الطلائع (4 نجوم ★★★★) — على بُعد 5 دقائق فقط من الحرم - شارع أجياد.`;
+        }
+
+        if (text.includes("فندق") && text.includes("مدينه")) {
+            return `• فندق المدينة المنورة: فندق الأندلس الماسي — خطوات من المسجد النبوي الشريف.`;
+        }
+
+        if (text.includes("فندق") || text.includes("فنادق") || text.includes("نجمه") || text.includes("نجوم")) {
+            return `🏨 الفنادق المعتمدة في رحلة عمرة شعبان:\n
+• مكة المكرمة: فندق شرفة الطلائع (4 نجوم ★★★★) — على بُعد 5 دقائق فقط من الحرم - شارع أجياد.
+• المدينة المنورة: فندق الأندلس الماسي — خطوات من المسجد النبوي الشريف.`;
+        }
+
+        if (text.includes("سلام") || text.includes("مرحبا") || text.includes("اهلا") || text.includes("صباح") || text.includes("مساء") || text.includes("يعطيك العافيه")) {
+            return `وعليكم السلام ورحمة الله وبركاته 🕋، أهلاً بك في مؤسسة سالار للسياحة والسفر.\nيسعدني إطلاعك على تفاصيل رحلة (عمرة شعبان) بتاريخ 13/1 أو تسجيل حجزك مباشرة. بماذا نبدأ؟`;
+        }
+
+        if (text.includes("رقم") || text.includes("تواصل") || text.includes("واتساب") || text.includes("مشرف") || text.includes("هاتف")) {
+            return `📞 للاستفسار والحجز في رحلة عمرة شعبان مع مؤسسة سالار، اضغط على الرقم للانتقال إلى واتساب: 0959129178`;
+        }
+
+        return FULL_TRIP_DETAILS;
+    }
+    function handleBookingFlow(rawText, normText) {
+        if (bookingState.step === 1) {
+            let room = null;
+            const num = parseInt(normText);
+            if (num >= 1 && num <= 3) {
+                room = ROOM_TYPES[num - 1];
+            } else if (normText.includes("رباعي")) {
+                room = ROOM_TYPES[0];
+            } else if (normText.includes("ثلاثي")) {
+                room = ROOM_TYPES[1];
+            } else if (normText.includes("ثنائي")) {
+                room = ROOM_TYPES[2];
+            }
+
+            if (!room) {
+                return "يرجى اختيار نوع الغرفة بكتابة الرقم (1 للرباعية، 2 للثلاثية، 3 للثنائية):";
+            }
+
+            bookingState.selectedRoom = room;
+            bookingState.step = 2;
+            return `تم اختيار: ${room.name} بتكلفة ${room.price}$ للراكب.\n\nالآن، كم عدد الركاب (المعتمرين)؟ (اكتب رقماً مثل: 1 أو 2 أو 4)`;
+        }
+
+        if (bookingState.step === 2) {
+            const count = parseInt(normText);
+            if (isNaN(count) || count < 1 || count > 50) {
+                return "يرجى كتابة عدد ركاب صحيح بالأرقام (مثال: 1 أو 2 أو 4):";
+            }
+
+            bookingState.count = count;
+            bookingState.step = 3;
+            return `تمام (${count} ركاب).\n\nيرجى كتابة الاسم الثلاثي لصاحب الحجز كما هو في جواز السفر:`;
+        }
+
+        if (bookingState.step === 3) {
+            if (rawText.length < 4) {
+                return "يرجى كتابة الاسم الثلاثي بشكل واضح:";
+            }
+
+            bookingState.fullName = rawText;
+            bookingState.step = 4;
+            return `تشرفنا بك أستاذ/ة ${rawText}.\n\nأخيراً، يرجى إدخال رقم الهاتف (واتساب) للتواصل وتأكيد الحجز:`;
+        }
+
+        if (bookingState.step === 4) {
+            if (rawText.length < 7) {
+                return "يرجى إدخال رقم هاتف صحيح:";
+            }
+
+            bookingState.phone = rawText;
+            const total = bookingState.selectedRoom.price * bookingState.count;
+            
+            const summary = `المؤسسة: مؤسسة سالار للسياحة والسفر
+الرحلة: عمرة شعبان (انطلاق 13/1)
+الاسم: ${bookingState.fullName}
+الهاتف: ${bookingState.phone}
+نوع الغرفة: ${bookingState.selectedRoom.name}
+عدد الركاب: ${bookingState.count}
+الإجمالي التقديري: ${total}$`;
+
+            const waMsg = `السلام عليكم مؤسسة سالار، طلب حجز جديد في رحلة (عمرة شعبان):\n${summary}`;
+            const webWaUrl = `https://whatsapp.com{encodeURIComponent(waMsg)}`;
+
+            bookingState = { active: false, step: 0, selectedRoom: null, count: 1, fullName: "", phone: "" };
+
+            return {
+                text: `✅ تم تجهيز ملخص حجزك لدى مؤسسة سالار بنجاح:\n\n${summary}\n\nلإتمام الحجز، اضغط على زر واتساب بالأسفل أو انسخ الرقم: 0959129178`,
+                waUrl: webWaUrl,
+                summaryText: summary
+            };
+        }
+    }
+
+    function copyText(textToCopy, element) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(textToCopy);
+        } else {
+            const tempInput = document.createElement("textarea");
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+        }
+
+        const originalText = element.innerText;
+        element.innerText = "✔ تم النسخ بنجاح!";
+        setTimeout(() => {
+            element.innerText = originalText;
+        }, 1800);
+    }
+
+    function addMessage(content, sender) {
+        const box = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = `msg ${sender}`;
+
+        const defaultWebUrl = `https://whatsapp.com{encodeURIComponent("السلام عليكم مؤسسة سالار، أرغب بالاستفسار وحجز رحلة عمرة شعبان.")}`;
+        let messageText = typeof content === 'object' ? content.text : content;
+        let targetUrl = typeof content === 'object' ? content.waUrl : defaultWebUrl;
+
+        let safeHtml = messageText
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+
+        safeHtml = safeHtml.replace(/0959129178/g, `<a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; background: #c59d5f; color: #fff; padding: 2px 10px; border-radius: 6px; font-weight: bold; text-decoration: none;">0959129178 📲</a>`);
+
+        div.innerHTML = safeHtml;
+
+        if (typeof content === 'object' && content.waUrl) {
+            const btnWa = document.createElement('a');
+            btnWa.href = content.waUrl;
+            btnWa.target = "_blank";
+            btnWa.rel = "noopener noreferrer";
+            btnWa.innerText = "📲 إرسال الحجز عبر واتساب الآن";
+            btnWa.style.cssText = "display: block; margin-top: 10px; background: #25D366; color: #fff; text-align: center; padding: 11px; border-radius: 8px; text-decoration: none; font-weight: bold;";
+            div.appendChild(btnWa);
+
+            const btnCopy = document.createElement('button');
+            btnCopy.innerText = "📋 نسخ الرقم (0959129178) للاتصال أو المراسلة";
+            btnCopy.style.cssText = "display: block; width: 100%; margin-top: 6px; background: #c59d5f; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: bold; cursor: pointer;";
+            btnCopy.onclick = function() { copyText("0959129178", btnCopy); };
+            div.appendChild(btnCopy);
+        }
+
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
